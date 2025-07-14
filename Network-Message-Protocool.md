@@ -1,4 +1,4 @@
-# Network Message Protocl
+# Network Message Protocool
 
 The Netplay library implements a custom binary protocol optimized for real-time communication between clients and servers. Each message follows a fixed, easy-to-parse binary format designed for efficient network transmission.
 
@@ -98,7 +98,9 @@ Nested `NetworkSerializable` objects are serialized recursively:
 
 ## Message Examples
 
-### Simple Chat Message
+### Chat Message Example
+
+**Chat from "John" with message "Hello, World"**
 
 ```java
 @NetworkMessageHandler(value = 2, compressed = true)
@@ -109,44 +111,111 @@ public class NetworkMessageChat extends NetworkSerializable {
     @NetworkSerializableProperty(1) 
     public String getMessage() { return message; }
 }
+
+// Example data:
+ChatMessage chat = new ChatMessage("John", "Hello, World");
 ```
 
-For a chat message from "John" saying "Hello!":
+**Payload breakdown (before compression):**
 
+| Part | Size (bytes) | Description |
+|------|--------------|-------------|
+| `sender length` | 2b | Length of sender (4b) |
+| `sender data` | 4b | UTF-8 bytes for "John" |
+| `message length` | 2b | Length of "Hello, World" (12b) |
+| `message data` | 12b | UTF-8 bytes for "Hello, World" |
+
+**Complete wire format:**
 ```
-Wire Format:
-[  Length  ] [Options] [ Type ] [     Payload     ]
-[ 0x00 0x11] [ 0x01  ] [0x00 0x02] [compressed data]
+[                               Complete Message                                  ]
+[ (    length     ) (options) ( type ) [                  data                  ] ]
+[ (      23b      ) (   -   ) ( CHAT ) [ ( 4 ) { John } ( 12 ) { Hello, World } ] ]
+[ ( 1b + 2b + 20b ) (  1b   ) (  2b  ) [  2b  +   4b   +  2b  +       12b       ] ]
 ```
 
-**Uncompressed payload breakdown:**
+**Hex representation (uncompressed payload):**
 ```
-Sender length:  0x00 0x04  (4 bytes)
-Sender data:    0x4A 0x6F 0x68 0x6E  ("John")
-Message length: 0x00 0x06  (6 bytes) 
-Message data:   0x48 0x65 0x6C 0x6C 0x6F 0x21  ("Hello!")
+00 17 01 00 02 00 04 4A 6F 68 6E 00 0C 48 65 6C 6C 6F 2C 20 57 6F 72 6C 64
 ```
 
-### Login Message
+### Array Example
+
+**List of friends: Alice, Bob, Charlie**
 
 ```java
-@NetworkMessageHandler(0)
-public class NetworkMessageLogin extends NetworkSerializable {
+// Example data:
+String[] friends = new String[] {
+    "Alice",
+    "Bob", 
+    "Charlie"
+};
+```
+
+**Payload breakdown:**
+
+| Part | Size (bytes) | Description |
+|------|--------------|-------------|
+| `array length` | 2b | Number of usernames (3) |
+| `array[0] length` | 2b | Length of "Alice" (5b) |
+| `array[0] data` | 5b | UTF-8 bytes for "Alice" |
+| `array[1] length` | 2b | Length of "Bob" (3b) |
+| `array[1] data` | 3b | UTF-8 bytes for "Bob" |
+| `array[2] length` | 2b | Length of "Charlie" (7b) |
+| `array[2] data` | 7b | UTF-8 bytes for "Charlie" |
+
+**Complete wire format:**
+```
+[                                     Complete Message                                 ]
+[ (    length     ) (options) (    type     ) [                  data                ] ]
+[ (      26b      ) ( NONE  ) ( FRIEND_LIST ) [ (3) { "Alice",   "Bob",  "Charlie" } ] ]
+[ ( 1b + 2b + 23b ) (  1b   ) (     2b      ) [ 2b +  (2b+5b) + (2b+3b) + (2b+7b)    ] ]
+```
+
+**Hex representation:**
+```
+00 1A 00 00 05 00 03 00 05 41 6C 69 63 65 00 03 42 6F 62 00 07 43 68 61 72 6C 69 65
+```
+
+### Complex Object Example
+
+**Player health information**
+
+```java
+class PlayerInfo extends NetworkSerializable {
     @NetworkSerializableProperty(0)
-    public String getUsername() { return username; }
+    public int getId() { return id; }
+    
+    @NetworkSerializableProperty(1) 
+    public String getName() { return name; }
+    
+    @NetworkSerializableProperty(2)
+    public float getHealth() { return health; }
 }
+
+// Example data:
+PlayerInfo p = new PlayerInfo(42, "John", 87.5f);
 ```
 
-For username "Alice":
+**Payload breakdown:**
 
+| Part | Size | Description |
+|------|------|-------------|
+| `id` | 4b | Integer: `42` |
+| `name length` | 2b | Length of "John" (4b) |
+| `name data` | 4b | UTF-8 bytes of `"John"` |
+| `health` | 4b | Float value `87.5` |
+
+**Complete wire format:**
 ```
-Wire Format:
-[  Length  ] [Options] [ Type ] [    Payload    ]
-[ 0x00 0x09] [ 0x00  ] [0x00 0x00] [uncompressed]
+[                              Complete Message                         ]
+[ (    length     ) (options) (    type     ) [          data         ] ]
+[ (      17b      ) ( NONE  ) ( PLAYER_INFO ) [ { 42,  "John", 87.5 } ] ]
+[ ( 1b + 2b + 14b ) (  1b   ) (     2b      ) [   4b + (2b+4b) + 4b   ] ]
+```
 
-Payload breakdown:
-Username length: 0x00 0x05  (5 bytes)
-Username data:   0x41 0x6C 0x69 0x63 0x65  ("Alice")
+**Hex representation:**
+```
+00 11 00 00 03 00 00 00 2A 00 04 4A 6F 68 6E 42 AF 00 00
 ```
 
 ## Implementation Notes
