@@ -65,9 +65,7 @@ Common issues and solutions:
 
 Technical details:
 
-- **[Binary Protocol](https://claude.ai/chat/Protocol-Specification)** - Complete protocol documentation
-- **[Message Format](https://claude.ai/chat/Message-Format)** - Binary message structure and encoding
-- **[Packet Types](https://claude.ai/chat/Packet-Types)** - All supported packet types and their purposes
+- **[Message Format](https://github.com/nichnet/netplay/wiki/Network-Message-Protocool)** - Binary message structure and encoding
 
 ---
 
